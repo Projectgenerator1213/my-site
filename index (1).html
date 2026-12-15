@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор паролей — оценка стойкости</title>
+<!-- Вставьте этот блок в Google Sites: Вставка → Встроить → Код для встраивания -->
+<style>
+  :root{
+    --bg:#0e1526; --bg2:#131d33; --panel:#182342; --line:#2a3a63;
+    --text:#e8eef9; --muted:#9fb0cf; --accent:#2dd4a7; --accent2:#38bdf8;
+    --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"PT Sans", Arial, sans-serif; font-size:17px; line-height:1.6;
+  }
+  .wrap{max-width:960px; margin:0 auto; padding:0 20px;}
+
+  header{padding:26px 0 10px; border-bottom:1px solid var(--line);}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand svg{flex:none;}
+  .brand h1{font-size:22px; letter-spacing:.4px;}
+  .brand small{display:block; color:var(--muted); font-size:13px; font-weight:400;}
+  nav{display:flex; gap:22px; margin:14px 0 0;}
+  nav a{color:var(--muted); text-decoration:none; font-size:15px; transition:color .2s;}
+  nav a:hover, nav a:focus-visible{color:var(--accent);}
+
+  .hero{padding:34px 0 8px;}
+  .hero h2{font-size:34px; line-height:1.25; max-width:640px;}
+  .hero p{color:var(--muted); max-width:620px; margin-top:10px; font-size:17px;}
+  .hero .tag{display:inline-block; border:1px solid var(--line); background:var(--bg2);
+    color:var(--accent); font-size:13px; padding:4px 12px; border-radius:20px; margin-bottom:14px;}
+
+  /* Генератор */
+  .gen{background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:22px; margin:30px 0;}
+  .pwd-row{display:flex; gap:10px; align-items:stretch;}
+  .pwd{
+    flex:1; font-family:"Courier New", monospace; font-size:24px; letter-spacing:1px;
+    background:var(--bg); border:1px solid var(--line); border-radius:10px;
+    padding:16px 14px; word-break:break-all; min-height:64px; display:flex; align-items:center;
+  }
+  .pwd.flash{border-color:var(--accent);}
+  button{
+    font-family:inherit; font-size:15px; cursor:pointer; border-radius:10px;
+    transition:transform .15s, background .2s, border-color .2s;
+  }
+  button:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var(--accent2); outline-offset:2px;}
+  .btn-copy{background:var(--bg2); color:var(--text); border:1px solid var(--line);
+    padding:0 18px; display:flex; align-items:center; gap:8px;}
+  .btn-copy:hover{border-color:var(--accent);}
+  .btn-copy:active{transform:scale(.97);}
+  .btn-main{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    width:100%; margin-top:14px; padding:14px; font-size:17px; font-weight:700;
+    background:var(--accent); color:#06281f; border:none;
+  }
+  .btn-main:hover{background:#3ee6b6;}
+  .btn-main:active{transform:scale(.99);}
+
+  .opts{display:grid; grid-template-columns:1fr 1fr; gap:6px 26px; margin-top:22px;}
+  .opt{display:flex; align-items:center; gap:10px; padding:6px 0; cursor:pointer; color:var(--text);}
+  .opt input{accent-color:var(--accent); width:18px; height:18px; cursor:pointer;}
+  .len-block{margin-top:18px;}
+  .len-head{display:flex; justify-content:space-between; color:var(--muted); font-size:15px;}
+  .len-val{color:var(--accent); font-weight:700; font-size:16px;}
+  input[type=range]{width:100%; margin-top:8px; accent-color:var(--accent); height:22px;}
+
+  .meter{margin-top:20px;}
+  .meter-bar{height:10px; background:var(--bg); border:1px solid var(--line); border-radius:6px; overflow:hidden;}
+  .meter-fill{height:100%; width:0; border-radius:5px; transition:width .4s ease, background .4s;}
+  .meter-text{display:flex; justify-content:space-between; margin-top:8px; font-size:14px; color:var(--muted);}
+  .meter-label{font-weight:700; font-size:15px;}
+  .meta{margin-top:6px; color:var(--muted); font-size:14px;}
+  .meta b{color:var(--text);}
+
+  section.block{padding:34px 0;}
+  section.block h3{font-size:24px; margin-bottom:14px;}
+  section.block p{color:var(--muted); max-width:720px;}
+
+  .tips{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:20px;}
+  .tip{background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:18px;
+    transition:transform .2s, border-color .2s;}
+  .tip:hover{transform:translateY(-3px); border-color:var(--accent);}
+  .tip h4{font-size:17px; margin:10px 0 6px; display:flex; align-items:center; gap:8px;}
+  .tip p{color:var(--muted); font-size:15px;}
+
+  .calc{background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-top:18px;}
+  .calc h4{font-size:17px; margin-bottom:8px;}
+  .calc ul{margin:8px 0 0 20px; color:var(--muted); font-size:15px;}
+  .calc li{margin:5px 0;}
+  .calc code{color:var(--accent2); font-family:"Courier New", monospace;}
+
+  footer{border-top:1px solid var(--line); margin-top:20px; padding:22px 0 30px;
+    color:var(--muted); font-size:14px;}
+
+  .reveal{opacity:0; transform:translateY(18px); transition:opacity .6s ease, transform .6s ease;}
+  .reveal.on{opacity:1; transform:none;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    .reveal{opacity:1; transform:none; transition:none;}
+    .tip, button{transition:none;}
+  }
+  @media (max-width:640px){
+    .hero h2{font-size:26px;}
+    .pwd{font-size:18px;}
+    .opts{grid-template-columns:1fr;}
+    .tips{grid-template-columns:1fr;}
+  }
+
+.pw-site{
+  background:var(--bg); color:var(--text);
+  font-family:"PT Sans", Arial, sans-serif; font-size:17px; line-height:1.6;
+}
+</style>
+<div class="pw-site">
+
+
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+        <rect x="3" y="3" width="32" height="32" rx="8" fill="none" stroke="#2dd4a7" stroke-width="2"/>
+        <path d="M19 10l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9v-6z" fill="none" stroke="#2dd4a7" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="19" cy="19" r="2.4" fill="#2dd4a7"/>
+        <rect x="18" y="20" width="2" height="5" rx="1" fill="#2dd4a7"/>
+      </svg>
+      <h1>Генератор паролей
+        <small>Практическая часть проекта по информатике · 10 класс</small>
+      </h1>
+    </div>
+    <nav>
+      <a href="#generator">Генератор</a>
+      <a href="#stoykost">Как считается стойкость</a>
+      <a href="#pravila">Правила сильного пароля</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="tag">Информационная безопасность</span>
+    <h2>Случайный пароль за одно нажатие — и честная оценка времени его взлома</h2>
+    <p>Пароли создаются прямо в браузере с помощью криптографического генератора случайных чисел: они никуда не отправляются и не сохраняются. Стойкость пароля оценивается по длине и размеру алфавита.</p>
+  </div>
+
+  <div class="gen reveal" id="generator">
+    <div class="pwd-row">
+      <div class="pwd" id="pwd" aria-live="polite">&nbsp;</div>
+      <button class="btn-copy" id="copy" title="Скопировать пароль">
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="7" y="7" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span id="copyText">Копировать</span>
+      </button>
+    </div>
+    <button class="btn-main" id="genBtn">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M15 2.5v3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Сгенерировать пароль
+    </button>
+
+    <div class="opts">
+      <label class="opt"><input type="checkbox" id="lower" checked> Строчные буквы (a–z)</label>
+      <label class="opt"><input type="checkbox" id="upper" checked> Заглавные буквы (A–Z)</label>
+      <label class="opt"><input type="checkbox" id="digits" checked> Цифры (0–9)</label>
+      <label class="opt"><input type="checkbox" id="special" checked> Спецсимволы (!?@#%…)</label>
+      <label class="opt"><input type="checkbox" id="nodup"> Без повторяющихся символов</label>
+      <label class="opt"><input type="checkbox" id="noambig"> Без похожих символов (0/O, 1/l)</label>
+    </div>
+
+    <div class="len-block">
+      <div class="len-head"><span>Длина пароля</span><span class="len-val" id="lenVal">16</span></div>
+      <input type="range" id="len" min="4" max="64" value="16" aria-label="Длина пароля">
+    </div>
+
+    <div class="meter">
+      <div class="meter-bar"><div class="meter-fill" id="fill"></div></div>
+      <div class="meter-text">
+        <span class="meter-label" id="strength">—</span>
+        <span>Энтропия: <span id="entropy">—</span> бит</span>
+      </div>
+      <p class="meta">Время полного перебора на обычном домашнем компьютере (10 млрд попыток в секунду): <b id="crack">—</b>.</p>
+    </div>
+  </div>
+
+  <section class="block reveal" id="stoykost">
+    <h3>Как считается стойкость</h3>
+    <p>Стойкость пароля определяется не его сложностью «для человека», а количеством возможных вариантов, которое нужно перебрать атакующему. Это количество измеряется в битах энтропии.</p>
+    <div class="calc">
+      <h4>Формула, которую использует страница</h4>
+      <ul>
+        <li>Размер алфавита <code>N</code> — сколько разных символов разрешено: например, строчные + заглавные + цифры дают <code>N = 62</code>.</li>
+        <li>Число комбинаций пароля: <code>N<sup>L</sup></code>, где <code>L</code> — длина пароля.</li>
+        <li>Энтропия в битах: <code>L × log<sub>2</sub>N</code>. Каждый добавленный символ добавляет биты, а от алфавита зависит, сколько именно бит даёт один символ.</li>
+        <li>Время взлома: <code>2<sup>энтропия</sup> / 2 / скорость перебора</code> — в среднем атакующему хватает половины вариантов.</li>
+      </ul>
+    </div>
+    <p style="margin-top:16px">Оценка условная: она отвечает на вопрос «сколько времени нужно честному перебору». В реальности атака зависит и от утечки баз паролей, и от скорости железа, поэтому правило одно: чем длиннее и разнообразнее пароль, тем дороже его взломать.</p>
+  </section>
+
+  <section class="block reveal" id="pravila">
+    <h3>Правила сильного пароля</h3>
+    <p>Генератор снимает проблему выбора пароля, но остаётся несколько правил, без которых даже самый стойкий пароль не спасёт.</p>
+    <div class="tips">
+      <div class="tip">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <rect x="4" y="11" width="18" height="12" rx="2" fill="none" stroke="#2dd4a7" stroke-width="1.8"/>
+          <path d="M8 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#2dd4a7" stroke-width="1.8"/>
+        </svg>
+        <h4>Уникальность</h4>
+        <p>Один пароль — один сервис. Если пароль утёк вместе с базой одного сайта, он не должен открывать остальные.</p>
+      </div>
+      <div class="tip">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <rect x="3" y="3" width="9" height="9" rx="2" fill="none" stroke="#2dd4a7" stroke-width="1.8"/>
+          <rect x="14" y="3" width="9" height="9" rx="2" fill="none" stroke="#2dd4a7" stroke-width="1.8"/>
+          <rect x="3" y="14" width="9" height="9" rx="2" fill="none" stroke="#2dd4a7" stroke-width="1.8"/>
+          <path d="M14 18.5h9M18.5 14v9" fill="none" stroke="#2dd4a7" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <h4>Менеджер паролей</h4>
+        <p>Запомнить десятки случайных строк невозможно — их хранит менеджер паролей, а человек помнит один мастер-пароль.</p>
+      </div>
+      <div class="tip">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M13 3l8 3v6c0 5-3.2 8-8 10-4.8-2-8-5-8-10V6z" fill="none" stroke="#2dd4a7" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M9.5 13l2.4 2.4 4.6-4.8" fill="none" stroke="#2dd4a7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h4>Двухфакторная защита</h4>
+        <p>Второй фактор (код из приложения или ключ) спасает аккаунт, даже если сам пароль оказался скомпрометирован.</p>
+      </div>
+      <div class="tip">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <circle cx="13" cy="13" r="9" fill="none" stroke="#2dd4a7" stroke-width="1.8"/>
+          <path d="M8.5 15c1.5-1.6 3-2.4 4.5-2.4s3 .8 4.5 2.4" fill="none" stroke="#2dd4a7" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="9.8" cy="10.5" r="1.1" fill="#2dd4a7"/>
+          <circle cx="16.2" cy="10.5" r="1.1" fill="#2dd4a7"/>
+        </svg>
+        <h4>Никаких личных данных</h4>
+        <p>Даты рождения, имена и клички питомцев легко узнать из открытых источников — их перебирают первыми.</p>
+      </div>
+      <div class="tip">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M3 18c4-1 6-8 10-8s5 4 10 3" fill="none" stroke="#2dd4a7" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="13" cy="7" r="1.4" fill="#2dd4a7"/>
+          <circle cx="8" cy="11" r="1.4" fill="#2dd4a7"/>
+          <circle cx="19" cy="10" r="1.4" fill="#2dd4a7"/>
+          <circle cx="6" cy="20" r="1.4" fill="#2dd4a7"/>
+        </svg>
+        <h4>Случайность, а не фантазия</h4>
+        <p>«Пароль» вида Qwerty123 человек придумывает по шаблонам. Генератор выдает символы, не связанные между собой.</p>
+      </div>
+      <div class="tip">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M13 3l9 4v6c0 5-3.6 8.6-9 10-5.4-1.4-9-5-9-10V7z" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M13 9v5" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="13" cy="17.2" r="1.2" fill="#fbbf24"/>
+        </svg>
+        <h4>Осторожность с вводом</h4>
+        <p>Пароль вводят только на настоящем сайте с правильным адресом. Фишинговая страница — самая частая причина утечек.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Индивидуальный проект по информатике · Тема «Генератор паролей и оценка их стойкости»</footer>
+</footer>
+
+<script>
+(function(){
+  var SETS = {
+    lower:  'abcdefghijklmnopqrstuvwxyz',
+    upper:  'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    digits: '0123456789',
+    special:'!@#$%^&*()-_=+[]{};:,.?/'
+  };
+  var AMBIG = 'O0oIl1|';
+  var SPEED = 1e10; // попыток в секунду при полном переборе
+
+  function randint(max){
+    var buf = new Uint32Array(1);
+    var lim = Math.floor(4294967296 / max) * max;
+    var v;
+    do { crypto.getRandomValues(buf); v = buf[0]; } while (v >= lim);
+    return v % max;
+  }
+
+  function buildPool(){
+    var pool = '', keys = ['lower','upper','digits','special'];
+    for (var i=0;i<keys.length;i++){
+      if (document.getElementById(keys[i]).checked) pool += SETS[keys[i]];
+    }
+    if (document.getElementById('noambig').checked){
+      var clean = '';
+      for (var j=0;j<pool.length;j++){
+        if (AMBIG.indexOf(pool[j]) === -1) clean += pool[j];
+      }
+      pool = clean;
+    }
+    return pool;
+  }
+
+  function makePassword(pool, len, nodup){
+    var out = '', used = {};
+    var maxTries = len * 40 + 200;
+    while (out.length < len && maxTries-- > 0){
+      var c = pool[randint(pool.length)];
+      if (nodup && used[c]) continue;
+      used[c] = true;
+      out += c;
+    }
+    return out;
+  }
+
+  function humanTime(seconds){
+    if (!isFinite(seconds) || seconds > 3.15e15) return 'дольше возраста Вселенной';
+    if (seconds < 1) return 'меньше секунды';
+    var units = [
+      [3.15e9*1e9, 'млрд лет'], [3.15e9, 'млн лет'], [3.156e7, 'лет'],
+      [86400*30.4, 'месяцев'], [86400, 'дней'], [3600, 'часов'],
+      [60, 'минут'], [1, 'секунд']
+    ];
+    for (var i=0;i<units.length;i++){
+      var u = units[i];
+      if (seconds >= u[0]){
+        var n = seconds / u[0];
+        var s = n >= 100 ? Math.round(n).toLocaleString('ru-RU') : (Math.round(n*10)/10).toLocaleString('ru-RU');
+        return s + ' ' + u[1];
+      }
+    }
+    return 'меньше секунды';
+  }
+
+  function fmtNum(x){
+    if (!isFinite(x)) return '—';
+    var p = Math.floor(Math.log10(x));
+    if (p >= 21) {
+      var m = x / Math.pow(10, p);
+      return (Math.round(m*10)/10).toLocaleString('ru-RU') + '·10^' + p;
+    }
+    return Math.round(x).toLocaleString('ru-RU');
+  }
+
+  function update(){
+    var len = parseInt(document.getElementById('len').value, 10);
+    document.getElementById('lenVal').textContent = len;
+    var pool = buildPool();
+    var ent = pool.length > 1 ? len * (Math.log(pool.length)/Math.LN2) : 0;
+    document.getElementById('entropy').textContent = ent.toFixed(1);
+
+    var combos = Math.pow(2, ent);
+    var secs = ent > 0 ? combos / 2 / SPEED : 0;
+    document.getElementById('crack').textContent = humanTime(secs);
+
+    var fill = document.getElementById('fill');
+    var label = document.getElementById('strength');
+    var pct = Math.min(100, ent / 128 * 100);
+    fill.style.width = pct + '%';
+    var name, color;
+    if (ent < 40){ name = 'Слабый'; color = '#f87171'; }
+    else if (ent < 60){ name = 'Средний'; color = '#fbbf24'; }
+    else if (ent < 90){ name = 'Сильный'; color = '#2dd4a7'; }
+    else { name = 'Очень сильный'; color = '#38bdf8'; }
+    label.textContent = name;
+    label.style.color = color;
+    fill.style.background = color;
+  }
+
+  function generate(){
+    var pool = buildPool();
+    var len = parseInt(document.getElementById('len').value, 10);
+    var nodup = document.getElementById('nodup').checked;
+    var box = document.getElementById('pwd');
+    if (!pool || pool.length < 2 || (nodup && pool.length < len)){
+      box.textContent = 'Отметьте хотя бы один набор символов (или снимите галочку «без повторов»)';
+      return;
+    }
+    var pwd = makePassword(pool, len, nodup);
+    box.textContent = pwd;
+    box.classList.remove('flash');
+    void box.offsetWidth;
+    box.classList.add('flash');
+    setTimeout(function(){ box.classList.remove('flash'); }, 600);
+    update();
+  }
+
+  document.getElementById('genBtn').addEventListener('click', generate);
+  document.getElementById('len').addEventListener('input', update);
+  ['lower','upper','digits','special','nodup','noambig'].forEach(function(id){
+    document.getElementById(id).addEventListener('change', update);
+  });
+
+  document.getElementById('copy').addEventListener('click', function(){
+    var t = document.getElementById('pwd').textContent.trim();
+    if (!t) return;
+    var btn = this;
+    function done(){
+      document.getElementById('copyText').textContent = 'Скопировано';
+      setTimeout(function(){ document.getElementById('copyText').textContent = 'Копировать'; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch(e){}
+      document.body.removeChild(ta); done();
+    }
+  });
+
+  // плавное появление блоков при прокрутке
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); }
+      });
+    }, {threshold: 0.12});
+    document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('on'); });
+  }
+
+  generate();
+})();
+</script>
+
+</div>
+</body>
+</html>
